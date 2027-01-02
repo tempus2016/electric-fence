@@ -21,6 +21,7 @@ from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
+    SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -41,6 +42,7 @@ SECTION_NAMES = (
     "username_protection",
     "scores",
     "notifications",
+    "card",
     "integration_checks",
     "forwarding",
 )
@@ -144,6 +146,13 @@ class OptionsFlowHandler(OptionsFlow):
             self._pending["maxmind_account_id"] = None
             self._pending["maxmind_license_key"] = None
             return self.async_create_entry(data=self._pending)
+
+        users = [
+            SelectOptionDict(value=user.id, label=user.name or user.id)
+            for user in await self.hass.auth.async_get_users()
+            if user.is_active and not user.system_generated and not user.is_admin
+        ]
+        known = {user["value"] for user in users}
 
         def number(
             key: str, low: int, high: int, unit: str | None = None
@@ -284,6 +293,28 @@ class OptionsFlowHandler(OptionsFlow):
                         }
                     ),
                     {"collapsed": False},
+                ),
+                probatio.Required("card"): section(
+                    probatio.Schema(
+                        {
+                            **flag("card_enabled"),
+                            # A removed user, or one who is an admin now, is
+                            # left out: the form would refuse it.
+                            probatio.Required(
+                                "card_viewers",
+                                default=[
+                                    v for v in shown["card_viewers"] if v in known
+                                ],
+                            ): SelectSelector(
+                                SelectSelectorConfig(
+                                    options=users,
+                                    multiple=True,
+                                    mode=SelectSelectorMode.DROPDOWN,
+                                )
+                            ),
+                        }
+                    ),
+                    {"collapsed": True},
                 ),
                 probatio.Required("integration_checks"): section(
                     probatio.Schema(

@@ -24,6 +24,7 @@ def _settings(runtime: Runtime) -> dict[str, Any]:
     options.pop("forward_ca_pem", None)
     options["forward_host"] = "set" if options["forward_host"] else "empty"
     options["exempt_hosts"] = len(options["exempt_hosts"])
+    options["card_viewers"] = len(options["card_viewers"])
     return async_redact_data(options, TO_REDACT)
 
 

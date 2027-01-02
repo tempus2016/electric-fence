@@ -27,6 +27,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, section
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
+from tests.helpers import create_hass_user
 from tests.test_collector_auth_failures import _bad_bearer, _notifications, _setup
 from tests.test_geo import DBIP_ANY, _attempt
 from tests.test_worker import failed, logins
@@ -60,6 +61,7 @@ SECTIONS = {
         "reported_score",
         "notify_targets",
     ),
+    "card": ("card_enabled", "card_viewers"),
     "integration_checks": (
         "verify_files",
         "integration_repairs",
@@ -90,6 +92,7 @@ def _nest(flat: dict[str, Any]) -> dict[str, Any]:
     flat = dict(flat)
     # The saved key is never shown; an empty field keeps it.
     flat["abuse_api_key"] = flat.get("abuse_api_key") or ""
+    flat["card_viewers"] = list(flat.get("card_viewers", ()))
     for key in ("ignored_files", "exempt_hosts"):
         if not isinstance(flat.get(key, ""), str):
             flat[key] = "\n".join(flat[key])
@@ -144,6 +147,7 @@ async def test_options_defaults_shown(
     expected["exempt_hosts"] = ""
     expected["abuse_api_key"] = ""
     expected["notify_targets"] = []
+    expected["card_viewers"] = []
     assert defaults == expected
     assert {
         str(k): v.options["collapsed"]
@@ -154,6 +158,7 @@ async def test_options_defaults_shown(
         "username_protection": True,
         "scores": True,
         "notifications": False,
+        "card": True,
         "integration_checks": True,
         "forwarding": True,
     }
@@ -977,3 +982,31 @@ async def test_abuse_key_checked_kept_and_forgotten(
 
     await _configure(hass, setup_entry)
     assert setup_entry.options["abuse_api_key"] is None
+
+
+async def test_card_viewers(hass: HomeAssistant, setup_entry: MockConfigEntry) -> None:
+    """Only active users without admin rights can be chosen for the card."""
+    # The first user is the owner, so an administrator.
+    await create_hass_user(hass, "boss", "pw")
+    viewer = await create_hass_user(hass, "viewer", "pw", admin=False)
+    gone = await create_hass_user(hass, "gone", "pw", admin=False)
+
+    async def offered() -> tuple[list[str], list[str]]:
+        result = await _init(hass, setup_entry)
+        hass.config_entries.options.async_abort(result["flow_id"])
+        fields = result["data_schema"].schema["card"].schema.schema
+        [(key, select)] = [(k, v) for k, v in fields.items() if k == "card_viewers"]
+        return [o["label"] for o in select.config["options"]], key.default()
+
+    assert await offered() == (["viewer", "gone"], [])
+    result = await _configure(
+        hass, setup_entry, card_enabled=True, card_viewers=[viewer.id, gone.id]
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    settings = setup_entry.runtime_data.settings
+    assert settings.card_enabled
+    assert settings.card_viewers == (viewer.id, gone.id)
+
+    # A removed user does not stop the form from being saved.
+    await hass.auth.async_remove_user(gone)
+    assert await offered() == (["viewer"], [viewer.id])

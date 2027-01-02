@@ -1044,9 +1044,12 @@ async def test_status_notify_targets_is_list(
 ) -> None:
     """Status settings include the protection fields; targets are a list."""
     runtime = setup_entry.runtime_data
-    runtime.settings = replace(runtime.settings, notify_targets=("notify.phone",))
+    runtime.settings = replace(
+        runtime.settings, notify_targets=("notify.phone",), card_viewers=("abc",)
+    )
     res = await result(ws, "electric_fence/status")
     assert res["settings"]["notify_targets"] == ["notify.phone"]
+    assert res["settings"]["card_viewers"] == ["abc"]
     assert res["settings"]["auto_ban"] is True
     assert res["settings"]["ban_threshold"] == 5
 

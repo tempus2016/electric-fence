@@ -222,6 +222,18 @@
               "notify_targets": "Notify entities, such as phones, that also receive these messages."
             }
           },
+          "card": {
+            "name": "Dashboard card",
+            "description": "Show the recent failed logins on any dashboard.",
+            "data": {
+              "card_enabled": "Offer the card",
+              "card_viewers": "Also show it to"
+            },
+            "data_description": {
+              "card_enabled": "Adds the Electric Fence card to the card picker. Refresh the browser after changing this.",
+              "card_viewers": "Administrators always see the card. Users you choose here see it too, with names and addresses masked. Everyone else sees no logins."
+            }
+          },
           "integration_checks": {
             "name": "Integration checks",
             "description": "Check installed integrations for changed files and for integrations that are no longer maintained.",

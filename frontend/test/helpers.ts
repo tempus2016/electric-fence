@@ -108,6 +108,8 @@ export const status = (attribution: string | null = null): Status => ({
     reported_score: 75,
     mask_ips: false,
     notify_targets: [],
+    card_enabled: false,
+    card_viewers: [],
     maxmind_license_key_set: false,
     verify_files: true,
     integration_repairs: true,

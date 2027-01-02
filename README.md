@@ -53,6 +53,8 @@ Screenshots are coming.
   [Filter and download](#filter-and-download)).
 - Optionally shows how often others reported the addresses that fail to log in
   (see [Address scores](#address-scores)). Off by default.
+- Optionally puts the recent failed logins on a dashboard, also for users you
+  choose (see [Dashboard card](#dashboard-card)). Off by default.
 - Shows everything in an admin-only panel with Overview, Activity, Users,
   Bans, Audit, and Settings tabs. The panel shows country flags, which are
   bundled with it and loaded from your own Home Assistant.
@@ -159,6 +161,13 @@ audit log, and the entities are unaffected.
 | **Failed login from a reported address**    | A message when an address with a high abuse score fails to log in. Needs address scores. Off by default.                            |
 | **Reported from score**                     | The score from which an address counts as reported, from 1 to 100. The default is 75.                                               |
 | **Phone notifications**                     | Notify entities, such as phones, that also receive these messages.                                                                  |
+
+**Dashboard card**
+
+| Setting             | What it does                                                                                                          |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **Offer the card**  | Adds a card with the recent failed logins to the card picker (see [Dashboard card](#dashboard-card)). Off by default. |
+| **Also show it to** | Users without admin rights who see the card too, with usernames and addresses masked. Nobody by default.              |
 
 **Integration checks**
 
@@ -584,6 +593,32 @@ use it, create a free account at AbuseIPDB, make an API key, and turn on
   people, for example at a mobile provider or a VPN.
 
 Turning it off forgets the key and deletes the stored scores.
+
+### Dashboard card
+
+The panel is for administrators. The Electric Fence card puts the recent failed
+logins on any dashboard, for example so that the people you live with can see
+that somebody tried to get in.
+
+This is off by default. Turn on **Offer the card** in the **Dashboard card**
+section of the settings, refresh the browser, and add the card named **Electric
+Fence** to a dashboard. Its editor sets the title and how many lines it shows,
+from 1 to 50.
+
+- **What it shows.** The failed and blocked logins: the username that was tried,
+  the address, its country, how long ago, and whether the address is banned. While
+  [address scores](#address-scores) are on it shows the score and the number of
+  reports too. Above the list are the numbers of the last 24 hours.
+- **Who sees it.** Administrators, and the users you choose in **Also show it
+  to**. Everyone else who opens the dashboard reads that they have no access.
+  Home Assistant decides this, not the browser.
+- **What the users you choose see.** Only the first two characters of a username
+  and the first part of an address, and the numbers. They can't open the panel,
+  lift a ban or see anything else of Electric Fence. Administrators see
+  everything, with addresses masked while **Mask IP addresses in the
+  panel** is on.
+
+The card never sends anything outside Home Assistant.
 
 ### Notifications
 

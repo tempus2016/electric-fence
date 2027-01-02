@@ -7,6 +7,7 @@ import shutil
 
 from awesomeversion import AwesomeVersion
 
+from homeassistant.components.websocket_api import async_register_command
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     EVENT_HOMEASSISTANT_STOP,
@@ -16,7 +17,10 @@ from homeassistant.const import (
 from homeassistant.core import Event, HassJob, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.dispatcher import (
+    async_dispatcher_connect,
+    async_dispatcher_send,
+)
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.hassio import is_hassio
 from homeassistant.helpers.start import async_at_started
@@ -26,6 +30,7 @@ from homeassistant.util import dt as dt_util
 
 from .alerts import Alerter
 from .attribution import AttributionCollector
+from .card import async_sync_card, ws_card
 from .collectors.apps import AppCollector
 from .collectors.apps_outside import OutsideAppWatcher
 from .collectors.auth_failures import AuthFailureCollector
@@ -120,6 +125,7 @@ def _open_store(path: Path) -> FenceStore:
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register the admin WebSocket commands, once per Home Assistant run."""
     async_register_commands(hass)
+    async_register_command(hass, ws_card)
     return True
 
 
@@ -338,6 +344,16 @@ async def async_setup_entry(
     version = str(integration.version)
     await async_register_panel(hass, version)
     entry.async_on_unload(lambda: async_unregister_panel(hass, version))
+
+    @callback
+    def _sync_card() -> None:
+        async_sync_card(hass, version, enabled=runtime.settings.card_enabled)
+
+    _sync_card()
+    entry.async_on_unload(
+        async_dispatcher_connect(hass, SIGNAL_SETTINGS_UPDATED, _sync_card)
+    )
+    entry.async_on_unload(lambda: async_sync_card(hass, version, enabled=False))
 
     # Last, so nothing that can fail runs after the platform is forwarded.
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

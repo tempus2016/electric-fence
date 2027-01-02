@@ -2,6 +2,7 @@ import type {
   AttackItem,
   BanState,
   BansPage,
+  CardEvent,
   ChangeFilter,
   ChangeItem,
   HomeAssistant,
@@ -25,6 +26,15 @@ const call = <T>(
     ...params,
     // After the spread, so a filter key can never change the command.
     type: `electric_fence/${type}`,
+  });
+
+/** Keep a dashboard card up to date. The one command that isn't admin only. */
+export const subscribeCard = (
+  hass: HomeAssistant,
+  callback: (event: CardEvent) => void,
+): Promise<UnsubscribeFunc> =>
+  hass.connection.subscribeMessage<CardEvent>(callback, {
+    type: "electric_fence/card",
   });
 
 export const fetchOverview = (hass: HomeAssistant): Promise<Overview> =>

@@ -320,6 +320,33 @@ export const strings = {
     } as Record<string, string>,
     noSessions: "No sessions",
   },
+  card: {
+    name: "Electric Fence",
+    description: "Recent failed logins, and what is known about the address",
+    title: "Failed logins",
+    /** The card editor's fields. */
+    fields: { title: "Title", max: "Lines to show" } as Record<string, string>,
+    badMax: "max must be a whole number from 1 to 50",
+    summary: (failed: number, ips: number): string =>
+      failed === 0
+        ? "No failed logins in the last 24 hours"
+        : `${failed} in the last 24 hours, from ${ips} ${ips === 1 ? "address" : "addresses"}`,
+    bans: (n: number): string => `${n} banned now`,
+    tried: "Tried",
+    banned: "Banned",
+    times: (n: number): string => `${n} times`,
+    reports: (n: number): string => (n === 1 ? "1 report" : `${n} reports`),
+    score: "Score",
+    scoreOf: (n: number): string => `Abuse score ${n} out of 100`,
+    noScore: "No abuse score",
+    more: "Show all in Electric Fence",
+    problems: {
+      unauthorized: "You don't have access to the failed logins.",
+      card_off: "This card is turned off in the Electric Fence settings.",
+      not_loaded: "Electric Fence is not running.",
+    } as Record<string, string>,
+    problem: "Electric Fence doesn't answer.",
+  },
   newCountry: "New country",
   score: {
     label: "AbuseIPDB",
@@ -494,6 +521,13 @@ export const strings = {
     scoresToday: "Looked up today",
     scoresUsed: (used: number, limit: number): string => `${used} of ${limit}`,
     scoresAgain: "Tries again",
+    card: "Dashboard card",
+    cardOffered: "Offer the card",
+    cardSeenBy: "Seen by",
+    cardViewers: (n: number): string =>
+      n === 0
+        ? "Administrators"
+        : `Administrators and ${n} other ${n === 1 ? "user" : "users"}`,
     knownCountries: "Known countries",
     knownCountriesHint:
       "Electric Fence remembers the countries each user has logged in from, to spot a login from a new one.",

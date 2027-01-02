@@ -29,6 +29,31 @@ export function formatTime(iso: string, hass: HomeAssistant): string {
   }).format(date);
 }
 
+/** How long ago, in the user's language: "5 min. ago", "yesterday". */
+export function timeAgo(
+  iso: string,
+  language: string,
+  now: number = Date.now(),
+): string {
+  const minutes = Math.round((now - Date.parse(iso)) / 60_000);
+  if (Number.isNaN(minutes)) {
+    return iso;
+  }
+  const format = new Intl.RelativeTimeFormat(language, {
+    numeric: "auto",
+    style: "short",
+  });
+  if (minutes < 1) {
+    return format.format(0, "second");
+  }
+  if (minutes < 60) {
+    return format.format(-minutes, "minute");
+  }
+  return minutes < 24 * 60
+    ? format.format(-Math.round(minutes / 60), "hour")
+    : format.format(-Math.round(minutes / (24 * 60)), "day");
+}
+
 /**
  * Format a `YYYY-MM-DD` date as a calendar date only. It is read and shown in
  * UTC, so no time zone moves it to another day. Other input is returned as is.

@@ -822,6 +822,15 @@ class FenceStore:
             )
         return int(row[0])
 
+    def count_failed_ips_since(self, since: datetime) -> int:
+        """Return the number of addresses with a failed or blocked attempt."""
+        row = self._read(
+            "SELECT COUNT(DISTINCT ip) FROM login_attempts "
+            "WHERE result IN (?, ?) AND ts >= ?",
+            (str(LoginResult.FAILED), str(LoginResult.BLOCKED), _to_text(since)),
+        )[0]
+        return int(row[0])
+
     def failed_buckets_since(
         self, since: datetime, *, include_blocked: bool = True
     ) -> list[tuple[datetime, int]]:

@@ -138,7 +138,8 @@ def user_names(hass: HomeAssistant) -> dict[str, str | None]:
     return {} if users is None else {uid: u.name for uid, u in users.items()}
 
 
-def _loaded_entry(hass: HomeAssistant) -> ConfigEntry[Runtime] | None:
+def loaded_entry(hass: HomeAssistant) -> ConfigEntry[Runtime] | None:
+    """Return the loaded entry, if there is one."""
     entries = hass.config_entries.async_loaded_entries(DOMAIN)
     return entries[0] if entries else None
 
@@ -147,7 +148,7 @@ def _runtime(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> Runtime | None:
     """Return the loaded entry's runtime, or answer `not_loaded`."""
-    if (entry := _loaded_entry(hass)) is None:
+    if (entry := loaded_entry(hass)) is None:
         connection.send_error(msg["id"], ERR_NOT_LOADED, _NOT_LOADED_MESSAGE)
         return None
     return entry.runtime_data
@@ -189,7 +190,7 @@ def _fill_scores(store: FenceStore, items: list[dict[str, Any]]) -> None:
         item["score"] = score_item(found.get(ip) or found.get(score_key(ip) or ""))
 
 
-async def _async_fill_scores(
+async def async_fill_scores(
     hass: HomeAssistant, runtime: Runtime, items: list[dict[str, Any]]
 ) -> None:
     """Add the scores while they are on; never raises, the items stay as good."""
@@ -254,7 +255,7 @@ async def ws_overview(
     result = await hass.async_add_executor_job(
         _overview, store, dt_util.utcnow(), user_names(hass)
     )
-    await _async_fill_scores(
+    await async_fill_scores(
         hass,
         runtime,
         [*result["failed_24h"]["items"], *result["recent_success"]["items"]],
@@ -308,7 +309,7 @@ async def ws_logins(
         _query_logins, runtime.store, flt, limit, msg.get("before_id")
     )
     items = [login_item(r, user_names(hass)) for r in rows]
-    await _async_fill_scores(hass, runtime, items)
+    await async_fill_scores(hass, runtime, items)
     connection.send_result(
         msg["id"],
         {
@@ -401,6 +402,7 @@ async def ws_status(
     settings = runtime.settings.to_options()
     settings["notify_targets"] = list(settings["notify_targets"])
     settings["exempt_hosts"] = list(settings["exempt_hosts"])
+    settings["card_viewers"] = list(settings["card_viewers"])
     settings["forward_ca_pem_set"] = bool(settings.pop("forward_ca_pem"))
     settings["maxmind_license_key_set"] = bool(settings.pop("maxmind_license_key"))
     settings["abuse_api_key_set"] = bool(settings.pop("abuse_api_key"))
@@ -495,7 +497,7 @@ async def ws_scan_integrations(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Start an integration scan in the background, at most every 5 minutes."""
-    if (entry := _loaded_entry(hass)) is None:
+    if (entry := loaded_entry(hass)) is None:
         connection.send_error(msg["id"], ERR_NOT_LOADED, _NOT_LOADED_MESSAGE)
         return
     scheduler = entry.runtime_data.integrity
@@ -528,7 +530,7 @@ def ws_subscribe(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Push each stored record until unsubscribed or the entry unloads."""
-    if (entry := _loaded_entry(hass)) is None:
+    if (entry := loaded_entry(hass)) is None:
         connection.send_error(msg["id"], ERR_NOT_LOADED, _NOT_LOADED_MESSAGE)
         return
     msg_id: int = msg["id"]
@@ -641,7 +643,7 @@ async def ws_bans(
         )
         items = [ban_row_item(r) for r in rows]
         next_before_id = rows[-1].id if len(rows) == limit else None
-    await _async_fill_scores(hass, runtime, items)
+    await async_fill_scores(hass, runtime, items)
     connection.send_result(
         msg["id"],
         {

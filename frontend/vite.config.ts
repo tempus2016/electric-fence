@@ -31,6 +31,8 @@ export default defineConfig({
         "electric-fence-panel": "src/electric-fence-panel.ts",
         // Loaded on every page for the sidebar icon, so it stays separate.
         "electric-fence-icons": "src/electric-fence-icons.ts",
+        // Loaded on every page while the dashboard card is turned on.
+        "electric-fence-card": "src/electric-fence-card.ts",
       },
       formats: ["es"],
       fileName: (_format, name) => `${name}.js`,

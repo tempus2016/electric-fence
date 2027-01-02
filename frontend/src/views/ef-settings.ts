@@ -193,6 +193,10 @@ export class EfSettings extends LiveView {
         ])}
       </section>
       <section class="card">
+        <h2>${s.card}</h2>
+        ${this._card(status)}
+      </section>
+      <section class="card">
         <h2>${s.knownCountries}</h2>
         <p class="hint">${s.knownCountriesHint}</p>
         <div class="more">
@@ -259,6 +263,17 @@ export class EfSettings extends LiveView {
         s.lastError,
         scores.last_error === null ? s.none : bdiText(scores.last_error, 256),
       ],
+    ]);
+  }
+
+  private _card(status: Status) {
+    const s = strings.settings;
+    const { card_enabled: on, card_viewers: viewers } = status.settings;
+    return this._table([
+      [s.cardOffered, on ? s.on : s.off],
+      ...(on
+        ? [[s.cardSeenBy, s.cardViewers(viewers.length)] as [string, unknown]]
+        : []),
     ]);
   }
 

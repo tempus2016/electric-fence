@@ -407,6 +407,10 @@ export interface Status {
     reported_score: number;
     /** The panel masks addresses and host names; the data stays complete. */
     mask_ips: boolean;
+    /** The dashboard card is offered. */
+    card_enabled: boolean;
+    /** IDs of the users who see it next to the administrators. */
+    card_viewers: string[];
     /** Notify entity IDs. */
     notify_targets: string[];
     maxmind_license_key_set: boolean;
@@ -503,6 +507,36 @@ export type SubscribeEvent =
   | { type: "change"; item: ChangeItem }
   | { type: "score"; ip: string; score: ScoreItem }
   | { type: "unloaded" };
+
+/** A failed login as the dashboard card gets it. Masked for a viewer. */
+export interface CardItem {
+  id: number;
+  ts: string;
+  reason: LoginReason;
+  /** Raw attacker-controlled text: render as text only. */
+  username: string | null;
+  ip: string | null;
+  country_code: string | null;
+  local: boolean;
+  count: number;
+  banned: boolean;
+  score: number | null;
+  reports: number | null;
+}
+
+export interface CardSnapshot {
+  type: "snapshot";
+  admin: boolean;
+  /** Address scores are on. */
+  scores: boolean;
+  failed_24h: number;
+  addresses_24h: number;
+  active_bans: number;
+  items: CardItem[];
+}
+
+/** Pushed by `electric_fence/card`. */
+export type CardEvent = CardSnapshot | { type: "closed"; reason: string };
 
 /** WebSocket error codes the commands answer with. */
 export type ApiErrorCode =

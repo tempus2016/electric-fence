@@ -89,6 +89,10 @@ class Settings:
     # The score from which an address counts as reported.
     reported_score: int = 75
     notify_targets: tuple[str, ...] = ()
+    # Off by default: it can show failed logins outside the admin panel.
+    card_enabled: bool = False
+    # IDs of the users who see the card, masked, next to the administrators.
+    card_viewers: tuple[str, ...] = ()
     verify_files: bool = True
     ignored_files: tuple[str, ...] = ()
     unmaintained_months: int = 4
@@ -138,6 +142,12 @@ class Settings:
             return tuple(
                 v for v in value if isinstance(v, str) and v.startswith("notify.")
             )
+
+        def viewers() -> tuple[str, ...]:
+            value = options.get("card_viewers")
+            if not isinstance(value, list | tuple):
+                return d.card_viewers
+            return tuple(v for v in value if isinstance(v, str))
 
         def ignored() -> tuple[str, ...]:
             value = options.get("ignored_files")
@@ -201,6 +211,8 @@ class Settings:
             notify_reported_address=flag("notify_reported_address"),
             reported_score=number("reported_score", 1, 100),
             notify_targets=targets(),
+            card_enabled=flag("card_enabled"),
+            card_viewers=viewers(),
             verify_files=flag("verify_files"),
             ignored_files=ignored(),
             unmaintained_months=number("unmaintained_months", 1, 36),

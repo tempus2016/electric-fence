@@ -8,12 +8,15 @@ import type { HomeAssistant, ScoreItem } from "./types.ts";
 const BAD = 75;
 const WARN = 25;
 
+export const scoreLevel = (score: number): "bad" | "warn" | "" =>
+  score >= BAD ? "bad" : score >= WARN ? "warn" : "";
+
 /** The abuse score of an address as a tag; nothing without one. */
 export function scoreTag(score: ScoreItem | null | undefined) {
   if (score === null || score === undefined) {
     return nothing;
   }
-  const level = score.score >= BAD ? "bad" : score.score >= WARN ? "warn" : "";
+  const level = scoreLevel(score.score);
   return html`<span class="tag ${level}"
     >${strings.score.tag(score.score)}</span
   >`;

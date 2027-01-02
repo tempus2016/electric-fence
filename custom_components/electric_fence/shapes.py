@@ -3,7 +3,7 @@
 This docstring is the contract the panel is written against. Timestamps are
 ISO 8601 strings in UTC (`2026-10-24T09:15:02.123456+00:00`), dates are
 `YYYY-MM-DD`, enums are their string values, and absent values are `null`.
-All commands are admin only; a non-admin gets the error code
+All commands but `electric_fence/card` are admin only; a non-admin gets the error code
 `unauthorized`, and with no loaded entry every command answers `not_loaded`.
 
 LoginItem (a stored login attempt)::
@@ -200,6 +200,24 @@ Commands::
                                                # ended, subscribe again later
       A subscription ends without an event once its user is no longer an
       active admin.
+
+The dashboard card is the one thing that isn't admin only. It answers
+`card_off` while it is off, and `unauthorized` unless the user is an active
+administrator or one of `card_viewers`::
+
+    electric_fence/card {}  (subscription; result null, then events)
+      event {type: "snapshot", admin: bool,
+             scores: bool,              # address scores are on
+             failed_24h: int, addresses_24h: int, active_bans: int,
+             items: [{id: int, ts: str, reason: str,
+                      username: str | null,  # RAW text; masked for a viewer
+                      ip: str | null,        # masked for a viewer, and for
+                                             # all with `mask_ips`
+                      country_code: str | null, local: bool, count: int,
+                      banned: bool, score: int | null,
+                      reports: int | null}]} # the newest 50
+      event {type: "closed", reason: "not_loaded" | "card_off"
+                                     | "unauthorized"}  # subscription ended
 
 IntegrationItem (the last check of one custom integration)::
 

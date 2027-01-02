@@ -1,5 +1,6 @@
 """Privacy and sanitising helpers."""
 
+import ipaddress
 import re
 
 from .models import UserExists
@@ -60,6 +61,22 @@ def mask_username(value: str | None, exists: UserExists) -> tuple[str | None, bo
     if len(value) < 3:
         return "•••", True
     return value[:2] + "•••", True
+
+
+def mask_ip(ip: str | None) -> str | None:
+    """Return only the start of an address, as the panel masks it."""
+    if ip is None:
+        return None
+    try:
+        addr = ipaddress.ip_address(ip.split("%", 1)[0])
+    except ValueError:
+        return "hidden"
+    if isinstance(addr, ipaddress.IPv6Address):
+        if addr.ipv4_mapped is None:
+            start = [f"{int(g, 16):x}" for g in addr.exploded.split(":")[:2]]
+            return ":".join([*start, *["x"] * 6])
+        addr = addr.ipv4_mapped
+    return f"{str(addr).split('.', 1)[0]}.x.x.x"
 
 
 def md_code(value: str) -> str:
